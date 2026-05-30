@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ── ตั้งค่า ── แก้ URL ตรงนี้เท่านั้น ───────────────────── */
+  /* APPS_SCRIPT_URL: วาง URL ของ Web App จาก Apps Script      */
+  /* ดูวิธีได้ในส่วน "วิธีเชื่อมกับ Google Sheets" ด้านล่าง   */
+
+  :root {
+    --api: "https://script.google.com/macros/s/AKfycby4o20RNfembpdp2jJYIRmKJQ0ppwahhqUlxYvJkaZmB-r_Lc6CLKFTJ-b1AKQ0TMc4/exec";
+
+    --bg:       #f4f6f9;
+    --surface:  #ffffff;
+    --border:   #e5e9f0;
+    --text:     #1a1d23;
+    --muted:    #6b7280;
+    --accent:   #1a56a0;
+    --accent2:  #e8f0fb;
+    --success:  #0f6e56;
+    --success2: #e1f5ee;
+    --warn:     #854f0b;
+    --warn2:    #faeeda;
+    --danger:   #a32d2d;
+    --danger2:  #fcebeb;
+    --radius:   10px;
+    --radius-lg:14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ─────────────────────────────────── */
+  .header {
+    background: var(--accent);
+    color: #fff;
+    padding: 0 28px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+  .header-brand svg { opacity: .9; }
+  .header-right { display: flex; align-items: center; gap: 16px; font-size: 12px; opacity: .85; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── Layout ─────────────────────────────────── */
+  .main { padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+
+  /* ── Section title ───────────────────────────── */
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+
+  /* ── KPI Cards ───────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .15s;
+  }
+  .kpi:hover { transform: translateY(-1px); }
+  .kpi-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .kpi-label svg { opacity: .7; }
+  .kpi-value { font-size: 32px; font-weight: 600; line-height: 1; font-family: 'IBM Plex Sans Thai', monospace; }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .kpi-sub.up   { color: var(--success); }
+  .kpi-sub.warn { color: var(--warn); }
+
+  /* ── Grid 2-col ──────────────────────────────── */
+  .grid2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 28px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+
+  /* ── Card ────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title { font-size: 13px; font-weight: 600; }
+  .card-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .badge-warn   { background: var(--warn2);    color: var(--warn); }
+  .badge-ok     { background: var(--success2); color: var(--success); }
+  .badge-info   { background: var(--accent2);  color: var(--accent); }
+  .badge-danger { background: var(--danger2);  color: var(--danger); }
+
+  /* ── Table ───────────────────────────────────── */
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    padding: 10px 18px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: #fafbfc;
+  }
+  td {
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafbfd; }
+
+  .emp-cell { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; flex-shrink: 0;
+  }
+  .av-blue   { background: var(--accent2); color: var(--accent); }
+  .av-teal   { background: var(--success2); color: var(--success); }
+  .av-coral  { background: #faece7; color: #993c1d; }
+  .av-purple { background: #eeedfe; color: #534ab7; }
+  .av-amber  { background: var(--warn2); color: var(--warn); }
+
+  .pill {
+    display: inline-flex; align-items: center;
+    padding: 2px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; white-space: nowrap;
+  }
+  .pill-ok     { background: var(--success2); color: var(--success); }
+  .pill-warn   { background: var(--warn2);    color: var(--warn); }
+  .pill-info   { background: var(--accent2);  color: var(--accent); }
+  .pill-danger { background: var(--danger2);  color: var(--danger); }
+  .pill-gray   { background: #f1f0ec;         color: var(--muted); }
+
+  /* ── Bar Chart ───────────────────────────────── */
+  .bar-list { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+  .bar-label { font-size: 12px; color: var(--muted); width: 88px; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 4px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+  .bar-num   { font-size: 12px; font-weight: 600; width: 28px; text-align: right; color: var(--text); }
+
+  /* ── Donut-like stat ─────────────────────────── */
+  .leave-stats { padding: 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lstat { padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--border); }
+  .lstat-val { font-size: 22px; font-weight: 600; line-height: 1; }
+  .lstat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Action buttons ──────────────────────────── */
+  .action-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; transition: all .12s; color: var(--text);
+  }
+  .action-btn:hover { background: var(--bg); }
+  .action-btn.approve { border-color: #0f6e56; color: var(--success); }
+  .action-btn.approve:hover { background: var(--success2); }
+  .action-btn.reject  { border-color: #a32d2d; color: var(--danger); }
+  .action-btn.reject:hover  { background: var(--danger2); }
+
+  /* ── Announce ────────────────────────────────── */
+  .announce-item { padding: 12px 18px; border-bottom: 1px solid var(--border); }
+  .announce-item:last-child { border-bottom: none; }
+  .announce-tag { font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 20px; margin-bottom: 4px; display: inline-block; }
+  .announce-title { font-size: 13px; font-weight: 500; }
+  .announce-meta  { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Loading/Error ───────────────────────────── */
+  .loading { display: flex; align-items: center; justify-content: center; padding: 32px; color: var(--muted); gap: 10px; font-size: 13px; }
+  .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .setup-banner {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #78350f;
+  }
+  .setup-banner strong { font-weight: 600; }
+  .setup-banner code {
+    background: #fef3c7;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+  }
+
+  /* ── Animations ──────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .kpi       { animation: fadeUp .4s ease both; }
+  .kpi:nth-child(1) { animation-delay: .05s; }
+  .kpi:nth-child(2) { animation-delay: .10s; }
+  .kpi:nth-child(3) { animation-delay: .15s; }
+  .kpi:nth-child(4) { animation-delay: .20s; }
+
+  /* ── Responsive ──────────────────────────────── */
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .grid2    { grid-template-columns: 1fr; }
+    .grid3    { grid-template-columns: 1fr; }
+    .main     { padding: 16px; }
+  }
+  @media (max-width: 520px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .header   { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══════════════════════════════════════════ -->
+<header class="header">
+  <div class="header-brand">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <rect x="2" y="2" width="7" height="7" rx="2" fill="white" opacity=".9"/>
+      <rect x="11" y="2" width="7" height="7" rx="2" fill="white" opacity=".6"/>
+      <rect x="2" y="11" width="7" height="7" rx="2" fill="white" opacity=".6"/>
+      <rect x="11" y="11" width="7" height="7" rx="2" fill="white" opacity=".9"/>
+    </svg>
+    HR Portal — ภาพรวมองค์กร
+  </div>
+  <div class="header-right">
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="live-dot"></div>
+      <span id="last-updated">กำลังโหลด...</span>
+    </div>
+  </div>
+</header>
+
+<!-- ══ MAIN ════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- Setup Banner (จะซ่อนหลังเชื่อม API สำเร็จ) -->
+  <div class="setup-banner" id="setup-banner" style="display:none">
+    <strong>⚙️ วิธีเชื่อมกับ Google Sheets จริง (ทำ 1 ครั้ง)</strong><br>
+    1. เปิด Google Sheets HR → Extensions → Apps Script<br>
+    2. สร้างไฟล์ใหม่ชื่อ <code>WebApp.gs</code> แล้ววางโค้ดจาก <strong>section ด้านล่าง</strong><br>
+    3. Deploy → New deployment → Web app → Execute as: <strong>Me</strong> → Who has access: <strong>Anyone</strong><br>
+    4. คัดลอก Web App URL → แทนที่ <code>https://script.google.com/macros/s/AKfycby4o20RNfembpdp2jJYIRmKJQ0ppwahhqUlxYvJkaZmB-r_Lc6CLKFTJ-b1AKQ0TMc4/exec</code> ในไฟล์นี้ (บรรทัด JS ด้านล่าง)<br>
+    5. บันทึกและอัปโหลดขึ้น GitHub Pages หรือ Netlify → ฝัง URL นั้นใน Google Sites
+  </div>
+
+  <!-- KPI Section -->
+  <div class="section-title">ตัวชี้วัดหลัก</div>
+  <div class="kpi-grid" id="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--accent)"></div>
+      <div class="kpi-label">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+        พนักงานทั้งหมด
+      </div>
+      <div class="kpi-value" id="kpi-total">—</div>
+      <div class="kpi-sub up" id="kpi-total-sub">กำลังโหลด...</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#ef9f27"></div>
+      <div class="kpi-label">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M5 1v4M11 1v4M2 7h12"/></svg>
+        คำขอลารออนุมัติ
+      </div>
+      <div class="kpi-value" id="kpi-pending" style="color:#ef9f27">—</div>
+      <div class="kpi-sub warn" id="kpi-pending-sub">กำลังโหลด...</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--success)"></div>
+      <div class="kpi-label">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v12M2 8h12"/></svg>
+        พนักงานใหม่เดือนนี้
+      </div>
+      <div class="kpi-value" id="kpi-new" style="color:var(--success)">—</div>
+      <div class="kpi-sub up" id="kpi-new-sub">กำลังโหลด...</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#534ab7"></div>
+      <div class="kpi-label">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M3 4h10M3 12h6"/></svg>
+        พนักงานสถานะปกติ
+      </div>
+      <div class="kpi-value" id="kpi-active" style="color:#534ab7">—</div>
+      <div class="kpi-sub" id="kpi-active-sub">กำลังโหลด...</div>
+    </div>
+  </div>
+
+  <!-- Row 2: Employee Table + Dept chart -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">พนักงาน — รายการล่าสุด</span>
+        <span class="card-badge badge-info" id="emp-count-badge">...</span>
+      </div>
+      <div id="emp-table-wrap">
+        <div class="loading"><div class="spinner"></div>กำลังโหลดข้อมูล...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">สัดส่วนแต่ละแผนก</span>
+      </div>
+      <div class="bar-list" id="dept-bars">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Leave requests + Leave stats + Announcements -->
+  <div class="grid3">
+    <div class="card" style="grid-column: span 2">
+      <div class="card-head">
+        <span class="card-title">คำขอลา — รออนุมัติ</span>
+        <span class="card-badge badge-warn" id="leave-pending-badge">...</span>
+      </div>
+      <div id="leave-table-wrap">
+        <div class="loading"><div class="spinner"></div>กำลังโหลด...</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-head"><span class="card-title">สถิติการลาเดือนนี้</span></div>
+        <div class="leave-stats" id="leave-stats">
+          <div class="lstat"><div class="lstat-val" id="ls-vacation">—</div><div class="lstat-label">ลาพักร้อน</div></div>
+          <div class="lstat"><div class="lstat-val" id="ls-sick">—</div><div class="lstat-label">ลาป่วย</div></div>
+          <div class="lstat"><div class="lstat-val" id="ls-personal">—</div><div class="lstat-label">ลากิจ</div></div>
+          <div class="lstat"><div class="lstat-val" id="ls-total">—</div><div class="lstat-label">รวมทั้งหมด</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">ประกาศล่าสุด</span></div>
+        <div id="announce-wrap">
+          <div class="announce-item">
+            <div class="announce-tag" style="background:#e1f5ee;color:#0f6e56">HR</div>
+            <div class="announce-title">ยินดีต้อนรับสู่ HR Portal</div>
+            <div class="announce-meta">เชื่อมต่อ Google Sheets เพื่อดูข้อมูลจริง</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══ WEBAPP.GS CODE ═══════════════════════════════════
+วางโค้ดนี้ใน Apps Script ไฟล์ใหม่ชื่อ WebApp.gs:
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const action = e.parameter.action || 'summary';
+
+  let result = {};
+
+  if (action === 'summary') {
+    const empSh   = ss.getSheetByName('ข้อมูลพนักงาน');
+    const leaveSh = ss.getSheetByName('คำขอลา');
+    const onbSh   = ss.getSheetByName('พนักงานใหม่');
+
+    const empData   = empSh   ? empSh.getDataRange().getValues()   : [];
+    const leaveData = leaveSh ? leaveSh.getDataRange().getValues() : [];
+    const onbData   = onbSh   ? onbSh.getDataRange().getValues()   : [];
+
+    const employees = empData.slice(1).filter(r => r[0]);
+    const leaves    = leaveData.slice(1).filter(r => r[0]);
+    const onboards  = onbData.slice(1).filter(r => r[0]);
+
+    const now   = new Date();
+    const month = now.getMonth();
+    const year  = now.getFullYear();
+
+    // KPIs
+    const totalEmp   = employees.length;
+    const activeEmp  = employees.filter(r => r[11] === 'ปกติ').length;
+    const pendingLeave = leaves.filter(r => r[10] === 'รออนุมัติ').length;
+    const newThisMonth = employees.filter(r => {
+      const d = new Date(r[6]); return d.getMonth()===month && d.getFullYear()===year;
+    }).length;
+
+    // Department breakdown (col index 4)
+    const deptMap = {};
+    employees.forEach(r => { const d=r[4]||'อื่นๆ'; deptMap[d]=(deptMap[d]||0)+1; });
+    const depts = Object.entries(deptMap).sort((a,b)=>b[1]-a[1]);
+
+    // Recent employees (last 6)
+    const recentEmp = employees.slice(-6).reverse().map(r => ({
+      id: r[0], name: r[1]+' '+r[2], dept: r[4], position: r[5],
+      status: r[11], startDate: r[6] ? Utilities.formatDate(new Date(r[6]),'Asia/Bangkok','dd/MM/yy') : ''
+    }));
+
+    // Pending leave requests
+    const pendingLeaves = leaves.filter(r => r[10]==='รออนุมัติ').slice(0,8).map(r => ({
+      empId: r[1], name: r[2], dept: r[3], type: r[4],
+      startDate: r[5] ? Utilities.formatDate(new Date(r[5]),'Asia/Bangkok','dd/MM/yy') : '',
+      days: r[7], reason: r[8]
+    }));
+
+    // Leave stats this month
+    const thisMonthLeaves = leaves.filter(r => {
+      const d = new Date(r[5]); return d.getMonth()===month && d.getFullYear()===year;
+    });
+    const leaveStats = {
+      vacation: thisMonthLeaves.filter(r=>r[4]==='ลาพักร้อน').length,
+      sick:     thisMonthLeaves.filter(r=>r[4]==='ลาป่วย').length,
+      personal: thisMonthLeaves.filter(r=>r[4]==='ลากิจ').length,
+      total:    thisMonthLeaves.length,
+    };
+
+    result = { totalEmp, activeEmp, pendingLeave, newThisMonth,
+               depts, recentEmp, pendingLeaves, leaveStats };
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON)
+    .setHeaders({'Access-Control-Allow-Origin': '*'});
+}
+════════════════════════════════════════════════════════ -->
+
+<script>
+// ── ตั้งค่า URL ตรงนี้ ─────────────────────────────────────
+// วาง Web App URL จาก Apps Script แทนบรรทัดนี้
+const API_URL = 'https://script.google.com/macros/s/AKfycby4o20RNfembpdp2jJYIRmKJQ0ppwahhqUlxYvJkaZmB-r_Lc6CLKFTJ-b1AKQ0TMc4/exec';
+// ──────────────────────────────────────────────────────────
+
+const COLORS = ['#378add','#1d9e75','#7f77dd','#d85a30','#ba7517','#d4537e'];
+
+async function loadDashboard() {
+  // ถ้ายังไม่ได้ตั้ง URL → ใช้ข้อมูลตัวอย่าง
+  if (API_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL_HERE') {
+    renderDashboard(getMockData());
+    document.getElementById('last-updated').textContent = 'ข้อมูลตัวอย่าง (ยังไม่ได้เชื่อม Sheets)';
+    return;
+  }
+
+  try {
+    const res  = await fetch(API_URL + '?action=summary');
+    const data = await res.json();
+    document.getElementById('setup-banner').style.display = 'none';
+    document.getElementById('last-updated').textContent =
+      'อัปเดต ' + new Date().toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'});
+    renderDashboard(data);
+  } catch(e) {
+    document.getElementById('last-updated').textContent = 'เชื่อมต่อไม่ได้';
+    renderDashboard(getMockData());
+  }
+}
+
+function renderDashboard(d) {
+  // KPIs
+  animateNumber('kpi-total',   d.totalEmp);
+  animateNumber('kpi-pending', d.pendingLeave);
+  animateNumber('kpi-new',     d.newThisMonth);
+  animateNumber('kpi-active',  d.activeEmp);
+
+  document.getElementById('kpi-total-sub').textContent   = `ปกติ ${d.activeEmp} คน`;
+  document.getElementById('kpi-pending-sub').textContent = d.pendingLeave > 0 ? `รอดำเนินการ ${d.pendingLeave} รายการ` : 'ไม่มีรายการค้าง';
+  document.getElementById('kpi-new-sub').textContent     = `เดือน ${new Date().toLocaleString('th-TH',{month:'long'})}`;
+  document.getElementById('kpi-active-sub').textContent  = `จาก ${d.totalEmp} คนทั้งหมด`;
+
+  // Employee table
+  document.getElementById('emp-count-badge').textContent = d.totalEmp + ' คน';
+  const avatarColors = ['av-blue','av-teal','av-coral','av-purple','av-amber'];
+  const empRows = (d.recentEmp || []).map((emp, i) => {
+    const initials = (emp.name||'').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+    const av = avatarColors[i % avatarColors.length];
+    const pill = emp.status === 'ปกติ' ? 'pill-ok' :
+                 emp.status === 'ลาพัก' ? 'pill-warn' :
+                 emp.status === 'ทดลองงาน' ? 'pill-info' : 'pill-gray';
+    return `<tr>
+      <td><div class="emp-cell"><div class="avatar ${av}">${initials}</div><div>
+        <div style="font-weight:500">${emp.name}</div>
+        <div style="font-size:11px;color:var(--muted)">${emp.id}</div>
+      </div></div></td>
+      <td style="color:var(--muted);font-size:12px">${emp.position||''}</td>
+      <td><span class="pill pill-info" style="font-size:10px">${emp.dept||''}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${emp.startDate||''}</td>
+      <td><span class="pill ${pill}">${emp.status||''}</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('emp-table-wrap').innerHTML = `
+    <table>
+      <thead><tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>แผนก</th><th>วันเริ่มงาน</th><th>สถานะ</th></tr></thead>
+      <tbody>${empRows || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">ยังไม่มีข้อมูล</td></tr>'}</tbody>
+    </table>`;
+
+  // Department bars
+  const maxCount = Math.max(...(d.depts||[[,'',1]]).map(([,v])=>v), 1);
+  document.getElementById('dept-bars').innerHTML = (d.depts||[]).slice(0,6).map(([name, count], i) => `
+    <div class="bar-row">
+      <span class="bar-label">${name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:0%;background:${COLORS[i%COLORS.length]}"
+        data-w="${Math.round(count/maxCount*100)}"></div></div>
+      <span class="bar-num">${count}</span>
+    </div>`).join('') || '<div class="loading">ไม่มีข้อมูล</div>';
+
+  // animate bars after render
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  });
+
+  // Leave table
+  document.getElementById('leave-pending-badge').textContent = (d.pendingLeaves||[]).length + ' รายการ';
+  const leaveRows = (d.pendingLeaves||[]).map(lv => {
+    const typePill = lv.type === 'ลาพักร้อน' ? 'pill-info' :
+                     lv.type === 'ลาป่วย'    ? 'pill-warn' : 'pill-gray';
+    return `<tr>
+      <td style="font-weight:500">${lv.name||''}</td>
+      <td style="font-size:12px;color:var(--muted)">${lv.dept||''}</td>
+      <td><span class="pill ${typePill}">${lv.type||''}</span></td>
+      <td style="font-size:12px">${lv.startDate||''}</td>
+      <td style="font-weight:500;text-align:center">${lv.days||''}</td>
+      <td style="font-size:12px;color:var(--muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${lv.reason||''}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="action-btn approve" onclick="approveLeave('${lv.empId}')">✓ อนุมัติ</button>
+          <button class="action-btn reject"  onclick="rejectLeave('${lv.empId}')">✗</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('leave-table-wrap').innerHTML = `
+    <table>
+      <thead><tr><th>ชื่อ</th><th>แผนก</th><th>ประเภท</th><th>วันที่</th><th style="text-align:center">วัน</th><th>เหตุผล</th><th>ดำเนินการ</th></tr></thead>
+      <tbody>${leaveRows || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">ไม่มีคำขอรออนุมัติ</td></tr>'}</tbody>
+    </table>`;
+
+  // Leave stats
+  const ls = d.leaveStats || {};
+  document.getElementById('ls-vacation').textContent = ls.vacation ?? '—';
+  document.getElementById('ls-sick').textContent     = ls.sick     ?? '—';
+  document.getElementById('ls-personal').textContent = ls.personal ?? '—';
+  document.getElementById('ls-total').textContent    = ls.total    ?? '—';
+}
+
+function animateNumber(id, target) {
+  const el = document.getElementById(id);
+  if (!el || isNaN(target)) { el && (el.textContent = target ?? '—'); return; }
+  let start = 0; const dur = 600; const t0 = performance.now();
+  const step = now => {
+    const p = Math.min((now - t0) / dur, 1);
+    el.textContent = Math.round(start + (target - start) * p);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function approveLeave(empId) {
+  if (!confirm(`อนุมัติการลาของ ${empId}?`)) return;
+  alert('✅ อนุมัติแล้ว\n\n(เชื่อม Google Sheets จริงเพื่อบันทึกสถานะ)');
+}
+function rejectLeave(empId) {
+  if (!confirm(`ปฏิเสธการลาของ ${empId}?`)) return;
+  alert('❌ ปฏิเสธแล้ว\n\n(เชื่อม Google Sheets จริงเพื่อบันทึกสถานะ)');
+}
+
+// ── ข้อมูลตัวอย่าง (แสดงก่อนเชื่อม Sheets) ──────────────
+function getMockData() {
+  return {
+    totalEmp: 128, activeEmp: 119, pendingLeave: 5, newThisMonth: 3,
+    depts: [['IT',38],['การตลาด',25],['การเงิน',21],['ปฏิบัติการ',17],['HR',12],['อื่นๆ',15]],
+    recentEmp: [
+      {id:'EMP-126',name:'มยุรา ยศสุพรรณ',dept:'การเงิน',position:'นักบัญชีอาวุโส',status:'ทดลองงาน',startDate:'02/05/67'},
+      {id:'EMP-055',name:'กวิน วงษ์ศรี',dept:'IT',position:'นักพัฒนาซอฟต์แวร์',status:'ปกติ',startDate:'15/07/65'},
+      {id:'EMP-042',name:'สุทธิดา ตันติวัฒน์',dept:'การเงิน',position:'นักวิเคราะห์',status:'ปกติ',startDate:'01/03/65'},
+      {id:'EMP-031',name:'นครินทร์ กาญจนะ',dept:'กฎหมาย',position:'ที่ปรึกษากฎหมาย',status:'ปกติ',startDate:'20/11/64'},
+      {id:'EMP-018',name:'พรพรรณ รัตนโกษา',dept:'การตลาด',position:'ผู้จัดการฝ่าย',status:'ลาพัก',startDate:'03/01/63'},
+    ],
+    pendingLeaves: [
+      {empId:'EMP-055',name:'กวิน วงษ์ศรี',dept:'IT',type:'ลาพักร้อน',startDate:'01/06/67',days:3,reason:'ท่องเที่ยวประจำปี'},
+      {empId:'EMP-079',name:'อนุรักษ์ สมบูรณ์',dept:'ปฏิบัติการ',type:'ลาป่วย',startDate:'30/05/67',days:1,reason:'ไม่สบาย มีใบรับรองแพทย์'},
+      {empId:'EMP-091',name:'ปวีณา วรรณกิจ',dept:'HR',type:'ลากิจ',startDate:'05/06/67',days:2,reason:'ธุระส่วนตัว'},
+      {empId:'EMP-103',name:'ธนากร ศิริพงษ์',dept:'การเงิน',type:'ลาพักร้อน',startDate:'10/06/67',days:5,reason:'พักผ่อนกับครอบครัว'},
+      {empId:'EMP-114',name:'สิริพร นิลวรรณ',dept:'IT',type:'ลาป่วย',startDate:'31/05/67',days:1,reason:'ปวดหัว'},
+    ],
+    leaveStats: { vacation: 8, sick: 5, personal: 3, total: 18 },
+  };
+}
+
+loadDashboard();
+// รีเฟรชทุก 5 นาที
+setInterval(loadDashboard, 5 * 60 * 1000);
+</script>
+</body>
+</html>
