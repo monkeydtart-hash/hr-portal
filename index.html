@@ -2,633 +2,742 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HR Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>HR Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* ── ตั้งค่า ── แก้ URL ตรงนี้เท่านั้น ───────────────────── */
-  /* APPS_SCRIPT_URL: วาง URL ของ Web App จาก Apps Script      */
-  /* ดูวิธีได้ในส่วน "วิธีเชื่อมกับ Google Sheets" ด้านล่าง   */
+:root{
+  --api:'';
+  --bg:#f0f2f5;--surface:#fff;--border:#e4e8ef;
+  --text:#1a1d23;--muted:#6b7280;
+  --accent:#1a56a0;--accent2:#e8f0fb;--accent3:#b5d4f4;
+  --success:#0f6e56;--success2:#e1f5ee;
+  --warn:#854f0b;--warn2:#faeeda;
+  --danger:#a32d2d;--danger2:#fcebeb;
+  --r:10px;--rl:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans Thai',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
 
-  :root {
-    --api: "https://script.google.com/macros/s/AKfycby4o20RNfembpdp2jJYIRmKJQ0ppwahhqUlxYvJkaZmB-r_Lc6CLKFTJ-b1AKQ0TMc4/exec";
+/* ── LOGIN ── */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:40px 36px;width:360px}
+.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.login-logo-icon{width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.login-logo-icon svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8}
+.login-title{font-size:18px;font-weight:600}
+.login-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:14px;font-family:inherit;color:var(--text);background:var(--surface);transition:border .15s}
+.field input:focus{outline:none;border-color:var(--accent)}
+.login-btn{width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;transition:opacity .15s;margin-top:4px}
+.login-btn:hover{opacity:.9}
+.login-btn:disabled{opacity:.6;cursor:not-allowed}
+.login-err{background:var(--danger2);color:var(--danger);border-radius:var(--r);padding:8px 12px;font-size:12px;margin-bottom:14px;display:none}
 
-    --bg:       #f4f6f9;
-    --surface:  #ffffff;
-    --border:   #e5e9f0;
-    --text:     #1a1d23;
-    --muted:    #6b7280;
-    --accent:   #1a56a0;
-    --accent2:  #e8f0fb;
-    --success:  #0f6e56;
-    --success2: #e1f5ee;
-    --warn:     #854f0b;
-    --warn2:    #faeeda;
-    --danger:   #a32d2d;
-    --danger2:  #fcebeb;
-    --radius:   10px;
-    --radius-lg:14px;
-  }
+/* ── APP ── */
+.app{display:none;flex-direction:column;min-height:100vh}
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* Header */
+.hdr{background:var(--accent);color:#fff;height:54px;display:flex;align-items:center;padding:0 24px;gap:12px;flex-shrink:0;position:sticky;top:0;z-index:200}
+.hdr-brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;flex:1}
+.hdr-user{font-size:12px;opacity:.8;display:flex;align-items:center;gap:8px}
+.hdr-logout{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+.hdr-logout:hover{background:rgba(255,255,255,.25)}
 
-  body {
-    font-family: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    font-size: 14px;
-    line-height: 1.6;
-    min-height: 100vh;
-  }
+/* Nav tabs */
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:0}
+.nav-tab{padding:12px 18px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;user-select:none}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
 
-  /* ── Header ─────────────────────────────────── */
-  .header {
-    background: var(--accent);
-    color: #fff;
-    padding: 0 28px;
-    height: 56px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-  .header-brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
-  .header-brand svg { opacity: .9; }
-  .header-right { display: flex; align-items: center; gap: 16px; font-size: 12px; opacity: .85; }
-  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; animation: pulse 2s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+/* Content */
+.content{flex:1;padding:24px;max-width:1200px;width:100%;margin:0 auto}
 
-  /* ── Layout ─────────────────────────────────── */
-  .main { padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+/* KPIs */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px;border-top:3px solid var(--accent)}
+.kpi-label{font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:500}
+.kpi-val{font-size:30px;font-weight:600;line-height:1}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px}
 
-  /* ── Section title ───────────────────────────── */
-  .section-title {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin: 0 0 12px;
-  }
+/* Card */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:20px}
+.card-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.card-title{font-size:13px;font-weight:600;flex:1}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);cursor:pointer;font-size:12px;font-weight:500;color:var(--text);font-family:inherit;transition:all .12s}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{opacity:.9}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-success:hover{opacity:.9}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-danger:hover{opacity:.9}
+.btn-sm{padding:4px 9px;font-size:11px}
 
-  /* ── KPI Cards ───────────────────────────────── */
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-bottom: 28px;
-  }
-  .kpi {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 18px 20px;
-    position: relative;
-    overflow: hidden;
-    transition: transform .15s;
-  }
-  .kpi:hover { transform: translateY(-1px); }
-  .kpi-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
-  .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-  .kpi-label svg { opacity: .7; }
-  .kpi-value { font-size: 32px; font-weight: 600; line-height: 1; font-family: 'IBM Plex Sans Thai', monospace; }
-  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
-  .kpi-sub.up   { color: var(--success); }
-  .kpi-sub.warn { color: var(--warn); }
+/* Table */
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:9px 16px;text-align:left;border-bottom:1px solid var(--border);background:#fafbfc;white-space:nowrap}
+td{padding:11px 16px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfd}
+.emp-cell{display:flex;align-items:center;gap:9px}
+.av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap}
+.p-ok    {background:var(--success2);color:var(--success)}
+.p-warn  {background:var(--warn2);color:var(--warn)}
+.p-info  {background:var(--accent2);color:var(--accent)}
+.p-danger{background:var(--danger2);color:var(--danger)}
+.p-gray  {background:#f1f0ec;color:var(--muted)}
+.p-purple{background:#eeedfe;color:#534ab7}
 
-  /* ── Grid 2-col ──────────────────────────────── */
-  .grid2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 28px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+/* Bar chart */
+.bar-list{padding:14px 18px;display:flex;flex-direction:column;gap:9px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-lbl{font-size:12px;color:var(--muted);width:80px;flex-shrink:0}
+.bar-track{flex:1;height:7px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.bar-num{font-size:12px;font-weight:600;width:26px;text-align:right}
 
-  /* ── Card ────────────────────────────────────── */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-  }
-  .card-head {
-    padding: 14px 18px 12px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .card-title { font-size: 13px; font-weight: 600; }
-  .card-badge {
-    font-size: 10px;
-    font-weight: 600;
-    padding: 2px 8px;
-    border-radius: 20px;
-  }
-  .badge-warn   { background: var(--warn2);    color: var(--warn); }
-  .badge-ok     { background: var(--success2); color: var(--success); }
-  .badge-info   { background: var(--accent2);  color: var(--accent); }
-  .badge-danger { background: var(--danger2);  color: var(--danger); }
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--rl);width:100%;max-width:560px;max-height:90vh;overflow-y:auto}
+.modal-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:600}
+.modal-close{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted)}
+.modal-body{padding:20px}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.form-row.full{grid-template-columns:1fr}
+.form-field label{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-bottom:5px}
+.form-field input,.form-field select,.form-field textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:13px;font-family:inherit;color:var(--text);background:var(--surface)}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{outline:none;border-color:var(--accent)}
+.form-field textarea{resize:vertical;min-height:72px}
 
-  /* ── Table ───────────────────────────────────── */
-  table { width: 100%; border-collapse: collapse; }
-  th {
-    font-size: 10px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    color: var(--muted);
-    padding: 10px 18px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-    background: #fafbfc;
-  }
-  td {
-    padding: 11px 18px;
-    border-bottom: 1px solid var(--border);
-    font-size: 13px;
-    vertical-align: middle;
-  }
-  tr:last-child td { border-bottom: none; }
-  tr:hover td { background: #fafbfd; }
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:#1a1d23;color:#fff;padding:12px 18px;border-radius:var(--r);font-size:13px;z-index:999;transform:translateY(80px);opacity:0;transition:all .25s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok  {background:var(--success)}
+.toast.err {background:var(--danger)}
 
-  .emp-cell { display: flex; align-items: center; gap: 10px; }
-  .avatar {
-    width: 30px; height: 30px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 600; flex-shrink: 0;
-  }
-  .av-blue   { background: var(--accent2); color: var(--accent); }
-  .av-teal   { background: var(--success2); color: var(--success); }
-  .av-coral  { background: #faece7; color: #993c1d; }
-  .av-purple { background: #eeedfe; color: #534ab7; }
-  .av-amber  { background: var(--warn2); color: var(--warn); }
+/* Loading */
+.loading{display:flex;align-items:center;justify-content:center;padding:32px;color:var(--muted);gap:10px;font-size:13px}
+.spin{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .65s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.kpi{animation:fadeUp .35s ease both}
+.kpi:nth-child(1){animation-delay:.05s}.kpi:nth-child(2){animation-delay:.1s}
+.kpi:nth-child(3){animation-delay:.15s}.kpi:nth-child(4){animation-delay:.2s}
 
-  .pill {
-    display: inline-flex; align-items: center;
-    padding: 2px 9px; border-radius: 20px;
-    font-size: 11px; font-weight: 500; white-space: nowrap;
-  }
-  .pill-ok     { background: var(--success2); color: var(--success); }
-  .pill-warn   { background: var(--warn2);    color: var(--warn); }
-  .pill-info   { background: var(--accent2);  color: var(--accent); }
-  .pill-danger { background: var(--danger2);  color: var(--danger); }
-  .pill-gray   { background: #f1f0ec;         color: var(--muted); }
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.view{display:none}.view.active{display:block}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 18px}
+.stat-box{padding:12px;border:1px solid var(--border);border-radius:var(--r)}
+.stat-val{font-size:22px;font-weight:600;line-height:1}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:3px}
 
-  /* ── Bar Chart ───────────────────────────────── */
-  .bar-list { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
-  .bar-row { display: flex; align-items: center; gap: 10px; }
-  .bar-label { font-size: 12px; color: var(--muted); width: 88px; flex-shrink: 0; }
-  .bar-track { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
-  .bar-fill  { height: 100%; border-radius: 4px; transition: width .8s cubic-bezier(.4,0,.2,1); }
-  .bar-num   { font-size: 12px; font-weight: 600; width: 28px; text-align: right; color: var(--text); }
-
-  /* ── Donut-like stat ─────────────────────────── */
-  .leave-stats { padding: 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .lstat { padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--border); }
-  .lstat-val { font-size: 22px; font-weight: 600; line-height: 1; }
-  .lstat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
-
-  /* ── Action buttons ──────────────────────────── */
-  .action-btn {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 500;
-    border: 1px solid var(--border); background: var(--surface);
-    cursor: pointer; transition: all .12s; color: var(--text);
-  }
-  .action-btn:hover { background: var(--bg); }
-  .action-btn.approve { border-color: #0f6e56; color: var(--success); }
-  .action-btn.approve:hover { background: var(--success2); }
-  .action-btn.reject  { border-color: #a32d2d; color: var(--danger); }
-  .action-btn.reject:hover  { background: var(--danger2); }
-
-  /* ── Announce ────────────────────────────────── */
-  .announce-item { padding: 12px 18px; border-bottom: 1px solid var(--border); }
-  .announce-item:last-child { border-bottom: none; }
-  .announce-tag { font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 20px; margin-bottom: 4px; display: inline-block; }
-  .announce-title { font-size: 13px; font-weight: 500; }
-  .announce-meta  { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-  /* ── Loading/Error ───────────────────────────── */
-  .loading { display: flex; align-items: center; justify-content: center; padding: 32px; color: var(--muted); gap: 10px; font-size: 13px; }
-  .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .setup-banner {
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    border-radius: var(--radius-lg);
-    padding: 16px 20px;
-    margin-bottom: 24px;
-    font-size: 13px;
-    line-height: 1.7;
-    color: #78350f;
-  }
-  .setup-banner strong { font-weight: 600; }
-  .setup-banner code {
-    background: #fef3c7;
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-family: monospace;
-    font-size: 12px;
-  }
-
-  /* ── Animations ──────────────────────────────── */
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  .kpi       { animation: fadeUp .4s ease both; }
-  .kpi:nth-child(1) { animation-delay: .05s; }
-  .kpi:nth-child(2) { animation-delay: .10s; }
-  .kpi:nth-child(3) { animation-delay: .15s; }
-  .kpi:nth-child(4) { animation-delay: .20s; }
-
-  /* ── Responsive ──────────────────────────────── */
-  @media (max-width: 900px) {
-    .kpi-grid { grid-template-columns: 1fr 1fr; }
-    .grid2    { grid-template-columns: 1fr; }
-    .grid3    { grid-template-columns: 1fr; }
-    .main     { padding: 16px; }
-  }
-  @media (max-width: 520px) {
-    .kpi-grid { grid-template-columns: 1fr; }
-    .header   { padding: 0 16px; }
-  }
+@media(max-width:860px){.kpi-row{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media(max-width:520px){.kpi-row{grid-template-columns:1fr}.content{padding:14px}}
 </style>
 </head>
 <body>
 
-<!-- ══ HEADER ══════════════════════════════════════════ -->
-<header class="header">
-  <div class="header-brand">
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-      <rect x="2" y="2" width="7" height="7" rx="2" fill="white" opacity=".9"/>
-      <rect x="11" y="2" width="7" height="7" rx="2" fill="white" opacity=".6"/>
-      <rect x="2" y="11" width="7" height="7" rx="2" fill="white" opacity=".6"/>
-      <rect x="11" y="11" width="7" height="7" rx="2" fill="white" opacity=".9"/>
-    </svg>
-    HR Portal — ภาพรวมองค์กร
-  </div>
-  <div class="header-right">
-    <div style="display:flex;align-items:center;gap:6px">
-      <div class="live-dot"></div>
-      <span id="last-updated">กำลังโหลด...</span>
+<!-- ══ LOGIN ══════════════════════════════════════════════ -->
+<div class="login-wrap" id="login-wrap">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <svg viewBox="0 0 22 22"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg>
+      </div>
+      <div>
+        <div class="login-title">HR Portal</div>
+        <div class="login-sub">เข้าสู่ระบบสำหรับเจ้าหน้าที่ HR</div>
+      </div>
+    </div>
+    <div class="login-err" id="login-err"></div>
+    <div class="field">
+      <label>ชื่อผู้ใช้</label>
+      <input type="text" id="inp-user" placeholder="hr.admin" autocomplete="username"/>
+    </div>
+    <div class="field">
+      <label>รหัสผ่าน</label>
+      <input type="password" id="inp-pass" placeholder="••••••" autocomplete="current-password"/>
+    </div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">เข้าสู่ระบบ</button>
+    <div style="font-size:11px;color:var(--muted);margin-top:16px;text-align:center">
+      ทดสอบ: hr.admin / hr1234
     </div>
   </div>
-</header>
+</div>
 
-<!-- ══ MAIN ════════════════════════════════════════════ -->
-<main class="main">
+<!-- ══ APP ════════════════════════════════════════════════ -->
+<div class="app" id="app">
+  <header class="hdr">
+    <div class="hdr-brand">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="1" y="1" width="8" height="8" rx="2" fill="white" opacity=".9"/><rect x="11" y="1" width="8" height="8" rx="2" fill="white" opacity=".55"/><rect x="1" y="11" width="8" height="8" rx="2" fill="white" opacity=".55"/><rect x="11" y="11" width="8" height="8" rx="2" fill="white" opacity=".9"/></svg>
+      HR Portal
+    </div>
+    <div class="hdr-user">
+      <span id="hdr-username"></span>
+      <button class="hdr-logout" onclick="doLogout()">ออกจากระบบ</button>
+    </div>
+  </header>
 
-  <!-- Setup Banner (จะซ่อนหลังเชื่อม API สำเร็จ) -->
-  <div class="setup-banner" id="setup-banner" style="display:none">
-    <strong>⚙️ วิธีเชื่อมกับ Google Sheets จริง (ทำ 1 ครั้ง)</strong><br>
-    1. เปิด Google Sheets HR → Extensions → Apps Script<br>
-    2. สร้างไฟล์ใหม่ชื่อ <code>WebApp.gs</code> แล้ววางโค้ดจาก <strong>section ด้านล่าง</strong><br>
-    3. Deploy → New deployment → Web app → Execute as: <strong>Me</strong> → Who has access: <strong>Anyone</strong><br>
-    4. คัดลอก Web App URL → แทนที่ <code>https://script.google.com/macros/s/AKfycby4o20RNfembpdp2jJYIRmKJQ0ppwahhqUlxYvJkaZmB-r_Lc6CLKFTJ-b1AKQ0TMc4/exec</code> ในไฟล์นี้ (บรรทัด JS ด้านล่าง)<br>
-    5. บันทึกและอัปโหลดขึ้น GitHub Pages หรือ Netlify → ฝัง URL นั้นใน Google Sites
-  </div>
+  <nav class="nav">
+    <div class="nav-tab active" onclick="switchTab('dashboard',this)">ภาพรวม</div>
+    <div class="nav-tab" onclick="switchTab('employees',this)">พนักงาน</div>
+    <div class="nav-tab" onclick="switchTab('leaves',this)">คำขอลา</div>
+  </nav>
 
-  <!-- KPI Section -->
-  <div class="section-title">ตัวชี้วัดหลัก</div>
-  <div class="kpi-grid" id="kpi-grid">
-    <div class="kpi">
-      <div class="kpi-accent" style="background:var(--accent)"></div>
-      <div class="kpi-label">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
-        พนักงานทั้งหมด
-      </div>
-      <div class="kpi-value" id="kpi-total">—</div>
-      <div class="kpi-sub up" id="kpi-total-sub">กำลังโหลด...</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-accent" style="background:#ef9f27"></div>
-      <div class="kpi-label">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M5 1v4M11 1v4M2 7h12"/></svg>
-        คำขอลารออนุมัติ
-      </div>
-      <div class="kpi-value" id="kpi-pending" style="color:#ef9f27">—</div>
-      <div class="kpi-sub warn" id="kpi-pending-sub">กำลังโหลด...</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-accent" style="background:var(--success)"></div>
-      <div class="kpi-label">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v12M2 8h12"/></svg>
-        พนักงานใหม่เดือนนี้
-      </div>
-      <div class="kpi-value" id="kpi-new" style="color:var(--success)">—</div>
-      <div class="kpi-sub up" id="kpi-new-sub">กำลังโหลด...</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-accent" style="background:#534ab7"></div>
-      <div class="kpi-label">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M3 4h10M3 12h6"/></svg>
-        พนักงานสถานะปกติ
-      </div>
-      <div class="kpi-value" id="kpi-active" style="color:#534ab7">—</div>
-      <div class="kpi-sub" id="kpi-active-sub">กำลังโหลด...</div>
-    </div>
-  </div>
+  <div class="content">
 
-  <!-- Row 2: Employee Table + Dept chart -->
-  <div class="grid2">
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">พนักงาน — รายการล่าสุด</span>
-        <span class="card-badge badge-info" id="emp-count-badge">...</span>
+    <!-- ── DASHBOARD ── -->
+    <div class="view active" id="view-dashboard">
+      <div class="kpi-row" id="kpi-row">
+        <div class="kpi"><div class="kpi-label">พนักงานทั้งหมด</div><div class="kpi-val" id="k-total">—</div><div class="kpi-sub" id="k-total-s">—</div></div>
+        <div class="kpi" style="border-top-color:#ef9f27"><div class="kpi-label">รออนุมัติลา</div><div class="kpi-val" id="k-pending" style="color:#ef9f27">—</div><div class="kpi-sub" id="k-pending-s">—</div></div>
+        <div class="kpi" style="border-top-color:var(--success)"><div class="kpi-label">พนักงานใหม่เดือนนี้</div><div class="kpi-val" id="k-new" style="color:var(--success)">—</div><div class="kpi-sub" id="k-new-s">—</div></div>
+        <div class="kpi" style="border-top-color:#534ab7"><div class="kpi-label">สถานะปกติ</div><div class="kpi-val" id="k-active" style="color:#534ab7">—</div><div class="kpi-sub" id="k-active-s">—</div></div>
       </div>
-      <div id="emp-table-wrap">
-        <div class="loading"><div class="spinner"></div>กำลังโหลดข้อมูล...</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">สัดส่วนแต่ละแผนก</span>
-      </div>
-      <div class="bar-list" id="dept-bars">
-        <div class="loading"><div class="spinner"></div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Row 3: Leave requests + Leave stats + Announcements -->
-  <div class="grid3">
-    <div class="card" style="grid-column: span 2">
-      <div class="card-head">
-        <span class="card-title">คำขอลา — รออนุมัติ</span>
-        <span class="card-badge badge-warn" id="leave-pending-badge">...</span>
-      </div>
-      <div id="leave-table-wrap">
-        <div class="loading"><div class="spinner"></div>กำลังโหลด...</div>
-      </div>
-    </div>
-
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="card">
-        <div class="card-head"><span class="card-title">สถิติการลาเดือนนี้</span></div>
-        <div class="leave-stats" id="leave-stats">
-          <div class="lstat"><div class="lstat-val" id="ls-vacation">—</div><div class="lstat-label">ลาพักร้อน</div></div>
-          <div class="lstat"><div class="lstat-val" id="ls-sick">—</div><div class="lstat-label">ลาป่วย</div></div>
-          <div class="lstat"><div class="lstat-val" id="ls-personal">—</div><div class="lstat-label">ลากิจ</div></div>
-          <div class="lstat"><div class="lstat-val" id="ls-total">—</div><div class="lstat-label">รวมทั้งหมด</div></div>
+      <div class="grid2">
+        <div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">พนักงานล่าสุด</span><button class="btn btn-sm" onclick="switchTab('employees',null)">ดูทั้งหมด →</button></div>
+            <div id="dash-emp-wrap"><div class="loading"><div class="spin"></div>กำลังโหลด...</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">คำขอลารออนุมัติ</span><button class="btn btn-sm" onclick="switchTab('leaves',null)">ดูทั้งหมด →</button></div>
+            <div id="dash-leave-wrap"><div class="loading"><div class="spin"></div></div></div>
+          </div>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><span class="card-title">ประกาศล่าสุด</span></div>
-        <div id="announce-wrap">
-          <div class="announce-item">
-            <div class="announce-tag" style="background:#e1f5ee;color:#0f6e56">HR</div>
-            <div class="announce-title">ยินดีต้อนรับสู่ HR Portal</div>
-            <div class="announce-meta">เชื่อมต่อ Google Sheets เพื่อดูข้อมูลจริง</div>
+        <div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">สัดส่วนแผนก</span></div>
+            <div class="bar-list" id="dept-bars"><div class="loading"><div class="spin"></div></div></div>
+          </div>
+          <div class="card" style="margin-top:0">
+            <div class="card-head"><span class="card-title">สถิติลาเดือนนี้</span></div>
+            <div class="stat-grid">
+              <div class="stat-box"><div class="stat-val" id="ls-v">—</div><div class="stat-lbl">ลาพักร้อน</div></div>
+              <div class="stat-box"><div class="stat-val" id="ls-s">—</div><div class="stat-lbl">ลาป่วย</div></div>
+              <div class="stat-box"><div class="stat-val" id="ls-p">—</div><div class="stat-lbl">ลากิจ</div></div>
+              <div class="stat-box"><div class="stat-val" id="ls-t">—</div><div class="stat-lbl">รวม</div></div>
+            </div>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- ── EMPLOYEES ── -->
+    <div class="view" id="view-employees">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">พนักงานทั้งหมด</span>
+          <input type="text" id="emp-search" placeholder="ค้นหา..." style="padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;width:180px;font-family:inherit" oninput="filterEmployees()"/>
+          <select id="emp-filter-dept" style="padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-family:inherit;color:var(--text)" onchange="filterEmployees()">
+            <option value="">ทุกแผนก</option>
+          </select>
+          <button class="btn btn-primary" onclick="openAddEmp()">+ เพิ่มพนักงาน</button>
+        </div>
+        <div id="emp-table-wrap"><div class="loading"><div class="spin"></div>กำลังโหลด...</div></div>
+      </div>
+    </div>
+
+    <!-- ── LEAVES ── -->
+    <div class="view" id="view-leaves">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">คำขอลาทั้งหมด</span>
+          <select id="leave-filter" style="padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-family:inherit;color:var(--text)" onchange="renderLeaveTable()">
+            <option value="">ทุกสถานะ</option>
+            <option value="รออนุมัติ">รออนุมัติ</option>
+            <option value="อนุมัติ">อนุมัติแล้ว</option>
+            <option value="ไม่อนุมัติ">ไม่อนุมัติ</option>
+          </select>
+          <button class="btn btn-primary" onclick="openAddLeave()">+ เพิ่มคำขอลา</button>
+        </div>
+        <div id="leave-table-wrap"><div class="loading"><div class="spin"></div>กำลังโหลด...</div></div>
+      </div>
+    </div>
+
   </div>
+</div>
 
-</main>
+<!-- ══ MODAL: เพิ่ม/แก้ไขพนักงาน ══════════════════════════ -->
+<div class="modal-overlay" id="modal-emp">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title" id="modal-emp-title">เพิ่มพนักงานใหม่</span>
+      <button class="modal-close" onclick="closeModal('modal-emp')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-field"><label>รหัสพนักงาน *</label><input id="e-id" placeholder="EMP-001"/></div>
+        <div class="form-field"><label>ชื่อเล่น</label><input id="e-nick" placeholder="ชื่อเล่น"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>ชื่อ *</label><input id="e-fname" placeholder="ชื่อ"/></div>
+        <div class="form-field"><label>นามสกุล *</label><input id="e-lname" placeholder="นามสกุล"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>แผนก *</label>
+          <select id="e-dept">
+            <option>IT</option><option>HR</option><option>การเงิน</option>
+            <option>การตลาด</option><option>ปฏิบัติการ</option><option>กฎหมาย</option><option>อื่นๆ</option>
+          </select>
+        </div>
+        <div class="form-field"><label>ตำแหน่ง *</label><input id="e-pos" placeholder="ตำแหน่งงาน"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>วันเริ่มงาน</label><input type="date" id="e-start"/></div>
+        <div class="form-field"><label>เงินเดือน</label><input type="number" id="e-salary" placeholder="0"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>อีเมล</label><input type="email" id="e-email" placeholder="email@company.com"/></div>
+        <div class="form-field"><label>เบอร์โทร</label><input id="e-phone" placeholder="08x-xxx-xxxx"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>สถานะ</label>
+          <select id="e-status">
+            <option>ปกติ</option><option>ทดลองงาน</option><option>ลาพัก</option><option>ลาออก</option>
+          </select>
+        </div>
+        <div class="form-field"><label>วันลาพักร้อนคงเหลือ</label><input type="number" id="e-vac" placeholder="10"/></div>
+      </div>
+      <div class="form-row full">
+        <div class="form-field"><label>หมายเหตุ</label><textarea id="e-note" rows="2"></textarea></div>
+      </div>
+      <input type="hidden" id="e-row"/>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-emp')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveEmployee()">บันทึก</button>
+    </div>
+  </div>
+</div>
 
-<!-- ══ WEBAPP.GS CODE ═══════════════════════════════════
-วางโค้ดนี้ใน Apps Script ไฟล์ใหม่ชื่อ WebApp.gs:
+<!-- ══ MODAL: เพิ่มคำขอลา ══════════════════════════════════ -->
+<div class="modal-overlay" id="modal-leave">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">เพิ่มคำขอลา</span>
+      <button class="modal-close" onclick="closeModal('modal-leave')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-field"><label>รหัสพนักงาน *</label><input id="l-empid" placeholder="EMP-001"/></div>
+        <div class="form-field"><label>ชื่อ-นามสกุล *</label><input id="l-name" placeholder="ชื่อ นามสกุล"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>แผนก</label><input id="l-dept" placeholder="IT"/></div>
+        <div class="form-field"><label>ประเภทการลา *</label>
+          <select id="l-type">
+            <option>ลาพักร้อน</option><option>ลาป่วย</option><option>ลากิจ</option>
+            <option>ลาคลอด</option><option>ลาบวช</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>วันที่เริ่มลา *</label><input type="date" id="l-start"/></div>
+        <div class="form-field"><label>วันที่สิ้นสุด *</label><input type="date" id="l-end"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>จำนวนวัน *</label><input type="number" id="l-days" placeholder="1" min="1"/></div>
+        <div class="form-field"><label>สถานะ</label>
+          <select id="l-status"><option>รออนุมัติ</option><option>อนุมัติ</option><option>ไม่อนุมัติ</option></select>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-field"><label>เหตุผล</label><textarea id="l-reason" rows="2"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-leave')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveLeave()">บันทึก</button>
+    </div>
+  </div>
+</div>
 
-function doGet(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const action = e.parameter.action || 'summary';
-
-  let result = {};
-
-  if (action === 'summary') {
-    const empSh   = ss.getSheetByName('ข้อมูลพนักงาน');
-    const leaveSh = ss.getSheetByName('คำขอลา');
-    const onbSh   = ss.getSheetByName('พนักงานใหม่');
-
-    const empData   = empSh   ? empSh.getDataRange().getValues()   : [];
-    const leaveData = leaveSh ? leaveSh.getDataRange().getValues() : [];
-    const onbData   = onbSh   ? onbSh.getDataRange().getValues()   : [];
-
-    const employees = empData.slice(1).filter(r => r[0]);
-    const leaves    = leaveData.slice(1).filter(r => r[0]);
-    const onboards  = onbData.slice(1).filter(r => r[0]);
-
-    const now   = new Date();
-    const month = now.getMonth();
-    const year  = now.getFullYear();
-
-    // KPIs
-    const totalEmp   = employees.length;
-    const activeEmp  = employees.filter(r => r[11] === 'ปกติ').length;
-    const pendingLeave = leaves.filter(r => r[10] === 'รออนุมัติ').length;
-    const newThisMonth = employees.filter(r => {
-      const d = new Date(r[6]); return d.getMonth()===month && d.getFullYear()===year;
-    }).length;
-
-    // Department breakdown (col index 4)
-    const deptMap = {};
-    employees.forEach(r => { const d=r[4]||'อื่นๆ'; deptMap[d]=(deptMap[d]||0)+1; });
-    const depts = Object.entries(deptMap).sort((a,b)=>b[1]-a[1]);
-
-    // Recent employees (last 6)
-    const recentEmp = employees.slice(-6).reverse().map(r => ({
-      id: r[0], name: r[1]+' '+r[2], dept: r[4], position: r[5],
-      status: r[11], startDate: r[6] ? Utilities.formatDate(new Date(r[6]),'Asia/Bangkok','dd/MM/yy') : ''
-    }));
-
-    // Pending leave requests
-    const pendingLeaves = leaves.filter(r => r[10]==='รออนุมัติ').slice(0,8).map(r => ({
-      empId: r[1], name: r[2], dept: r[3], type: r[4],
-      startDate: r[5] ? Utilities.formatDate(new Date(r[5]),'Asia/Bangkok','dd/MM/yy') : '',
-      days: r[7], reason: r[8]
-    }));
-
-    // Leave stats this month
-    const thisMonthLeaves = leaves.filter(r => {
-      const d = new Date(r[5]); return d.getMonth()===month && d.getFullYear()===year;
-    });
-    const leaveStats = {
-      vacation: thisMonthLeaves.filter(r=>r[4]==='ลาพักร้อน').length,
-      sick:     thisMonthLeaves.filter(r=>r[4]==='ลาป่วย').length,
-      personal: thisMonthLeaves.filter(r=>r[4]==='ลากิจ').length,
-      total:    thisMonthLeaves.length,
-    };
-
-    result = { totalEmp, activeEmp, pendingLeave, newThisMonth,
-               depts, recentEmp, pendingLeaves, leaveStats };
-  }
-
-  return ContentService
-    .createTextOutput(JSON.stringify(result))
-    .setMimeType(ContentService.MimeType.JSON)
-    .setHeaders({'Access-Control-Allow-Origin': '*'});
-}
-════════════════════════════════════════════════════════ -->
+<!-- Toast -->
+<div class="toast" id="toast"></div>
 
 <script>
-// ── ตั้งค่า URL ตรงนี้ ─────────────────────────────────────
-// วาง Web App URL จาก Apps Script แทนบรรทัดนี้
-const API_URL = 'https://script.google.com/macros/s/AKfycby4o20RNfembpdp2jJYIRmKJQ0ppwahhqUlxYvJkaZmB-r_Lc6CLKFTJ-b1AKQ0TMc4/exec';
-// ──────────────────────────────────────────────────────────
+// ── CONFIG ─────────────────────────────────────────────────
+const API = 'https://script.google.com/macros/s/AKfycby4o20RNfembpdp2jJYIRmKJQ0ppwahhqUlxYvJkaZmB-r_Lc6CLKFTJ-b1AKQ0TMc4/exec';
+const SHEET = { EMP:'ข้อมูลพนักงาน', LEAVE:'คำขอลา' };
+const AV_COLORS = [
+  {bg:'#e6f1fb',fg:'#185fa5'},{bg:'#e1f5ee',fg:'#0f6e56'},
+  {bg:'#faece7',fg:'#993c1d'},{bg:'#eeedfe',fg:'#534ab7'},{bg:'#faeeda',fg:'#854f0b'}
+];
+const DEPT_COLORS = ['#378add','#1d9e75','#7f77dd','#d85a30','#ba7517','#d4537e'];
 
-const COLORS = ['#378add','#1d9e75','#7f77dd','#d85a30','#ba7517','#d4537e'];
+let state = { user:null, summary:null, employees:[], leaves:[] };
 
-async function loadDashboard() {
-  // ถ้ายังไม่ได้ตั้ง URL → ใช้ข้อมูลตัวอย่าง
-  if (API_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL_HERE') {
-    renderDashboard(getMockData());
-    document.getElementById('last-updated').textContent = 'ข้อมูลตัวอย่าง (ยังไม่ได้เชื่อม Sheets)';
-    return;
-  }
-
+// ── AUTH ────────────────────────────────────────────────────
+async function doLogin() {
+  const user = document.getElementById('inp-user').value.trim();
+  const pass = document.getElementById('inp-pass').value;
+  const btn  = document.getElementById('login-btn');
+  const err  = document.getElementById('login-err');
+  if (!user || !pass) { showErr(err,'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน'); return; }
+  btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ...';
   try {
-    const res  = await fetch(API_URL + '?action=summary');
+    const res  = await fetch(`${API}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`);
     const data = await res.json();
-    document.getElementById('setup-banner').style.display = 'none';
-    document.getElementById('last-updated').textContent =
-      'อัปเดต ' + new Date().toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'});
-    renderDashboard(data);
+    if (data.ok) {
+      state.user = data;
+      document.getElementById('login-wrap').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      document.getElementById('hdr-username').textContent = data.name || data.user;
+      loadDashboard();
+    } else {
+      showErr(err, data.error || 'เข้าสู่ระบบไม่ได้');
+    }
   } catch(e) {
-    document.getElementById('last-updated').textContent = 'เชื่อมต่อไม่ได้';
-    renderDashboard(getMockData());
+    // Offline/CORS fallback — ใช้ mock login
+    if ((user==='hr.admin'&&pass==='hr1234')||(user==='hr.manager'&&pass==='mgr5678')) {
+      state.user = { user, name: user==='hr.admin'?'HR Admin':'HR Manager' };
+      document.getElementById('login-wrap').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      document.getElementById('hdr-username').textContent = state.user.name;
+      loadDashboard();
+    } else { showErr(err,'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'); }
   }
+  btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ';
+}
+function doLogout() {
+  state = { user:null, summary:null, employees:[], leaves:[] };
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-wrap').style.display = 'flex';
+  document.getElementById('inp-pass').value = '';
+}
+document.getElementById('inp-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+// ── DATA LOAD ───────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const res  = await fetch(`${API}?action=summary`);
+    const data = await res.json();
+    state.summary = data;
+    renderSummary(data);
+  } catch(e) { renderSummary(getMock()); }
+}
+async function loadEmployees() {
+  try {
+    const res  = await fetch(`${API}?action=employees`);
+    const data = await res.json();
+    state.employees = data.rows || [];
+  } catch(e) { state.employees = getMock().recentEmp.map((r,i)=>({...r,_row:i+2})); }
+  renderEmployeeTable();
+}
+async function loadLeaves() {
+  try {
+    const res  = await fetch(`${API}?action=leaves`);
+    const data = await res.json();
+    state.leaves = data.rows || [];
+  } catch(e) { state.leaves = getMock().pendingLeaves; }
+  renderLeaveTable();
+  populateDeptFilter();
 }
 
-function renderDashboard(d) {
-  // KPIs
-  animateNumber('kpi-total',   d.totalEmp);
-  animateNumber('kpi-pending', d.pendingLeave);
-  animateNumber('kpi-new',     d.newThisMonth);
-  animateNumber('kpi-active',  d.activeEmp);
+async function apiPost(body) {
+  const res = await fetch(API, { method:'POST', body: JSON.stringify(body) });
+  return res.json();
+}
 
-  document.getElementById('kpi-total-sub').textContent   = `ปกติ ${d.activeEmp} คน`;
-  document.getElementById('kpi-pending-sub').textContent = d.pendingLeave > 0 ? `รอดำเนินการ ${d.pendingLeave} รายการ` : 'ไม่มีรายการค้าง';
-  document.getElementById('kpi-new-sub').textContent     = `เดือน ${new Date().toLocaleString('th-TH',{month:'long'})}`;
-  document.getElementById('kpi-active-sub').textContent  = `จาก ${d.totalEmp} คนทั้งหมด`;
+// ── RENDER: DASHBOARD ───────────────────────────────────────
+function renderSummary(d) {
+  anim('k-total',   d.totalEmp);
+  anim('k-pending', d.pendingLeave);
+  anim('k-new',     d.newThisMonth);
+  anim('k-active',  d.activeEmp);
+  document.getElementById('k-total-s').textContent   = `ปกติ ${d.activeEmp} คน`;
+  document.getElementById('k-pending-s').textContent = `${d.pendingLeave} รายการ`;
+  document.getElementById('k-new-s').textContent     = new Date().toLocaleString('th-TH',{month:'long'});
+  document.getElementById('k-active-s').textContent  = `จาก ${d.totalEmp} คน`;
 
-  // Employee table
-  document.getElementById('emp-count-badge').textContent = d.totalEmp + ' คน';
-  const avatarColors = ['av-blue','av-teal','av-coral','av-purple','av-amber'];
-  const empRows = (d.recentEmp || []).map((emp, i) => {
-    const initials = (emp.name||'').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
-    const av = avatarColors[i % avatarColors.length];
-    const pill = emp.status === 'ปกติ' ? 'pill-ok' :
-                 emp.status === 'ลาพัก' ? 'pill-warn' :
-                 emp.status === 'ทดลองงาน' ? 'pill-info' : 'pill-gray';
+  // dash emp table
+  const rows = (d.recentEmp||[]).map((r,i)=>{
+    const {bg,fg} = AV_COLORS[i%AV_COLORS.length];
+    const ini = (r.name||'').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
     return `<tr>
-      <td><div class="emp-cell"><div class="avatar ${av}">${initials}</div><div>
-        <div style="font-weight:500">${emp.name}</div>
-        <div style="font-size:11px;color:var(--muted)">${emp.id}</div>
-      </div></div></td>
-      <td style="color:var(--muted);font-size:12px">${emp.position||''}</td>
-      <td><span class="pill pill-info" style="font-size:10px">${emp.dept||''}</span></td>
-      <td style="font-size:12px;color:var(--muted)">${emp.startDate||''}</td>
-      <td><span class="pill ${pill}">${emp.status||''}</span></td>
+      <td><div class="emp-cell"><div class="av" style="background:${bg};color:${fg}">${ini}</div>
+        <div><div style="font-weight:500;font-size:13px">${r.name}</div>
+        <div style="font-size:11px;color:var(--muted)">${r.position||''}</div></div></div></td>
+      <td><span class="pill p-info" style="font-size:10px">${r.dept||''}</span></td>
+      <td><span class="pill ${statusPill(r.status)}">${r.status||''}</span></td>
     </tr>`;
   }).join('');
-  document.getElementById('emp-table-wrap').innerHTML = `
-    <table>
-      <thead><tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>แผนก</th><th>วันเริ่มงาน</th><th>สถานะ</th></tr></thead>
-      <tbody>${empRows || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">ยังไม่มีข้อมูล</td></tr>'}</tbody>
-    </table>`;
+  document.getElementById('dash-emp-wrap').innerHTML =
+    `<table><thead><tr><th>พนักงาน</th><th>แผนก</th><th>สถานะ</th></tr></thead><tbody>${rows||emptyRow(3)}</tbody></table>`;
 
-  // Department bars
-  const maxCount = Math.max(...(d.depts||[[,'',1]]).map(([,v])=>v), 1);
-  document.getElementById('dept-bars').innerHTML = (d.depts||[]).slice(0,6).map(([name, count], i) => `
+  // dash leave
+  const lrows = (d.pendingLeaves||[]).slice(0,5).map(lv=>`<tr>
+    <td style="font-weight:500">${lv.name||''}</td>
+    <td><span class="pill ${leavePill(lv.type)}" style="font-size:10px">${lv.type||''}</span></td>
+    <td style="font-size:12px">${lv.startDate||''}</td>
+    <td style="font-weight:500;text-align:center">${lv.days||''} วัน</td>
+    <td><div style="display:flex;gap:4px">
+      <button class="btn btn-success btn-sm" onclick="approveLeaveDash(${lv._row})">✓</button>
+      <button class="btn btn-danger btn-sm"  onclick="rejectLeaveDash(${lv._row})">✗</button>
+    </div></td>
+  </tr>`).join('');
+  document.getElementById('dash-leave-wrap').innerHTML =
+    `<table><thead><tr><th>ชื่อ</th><th>ประเภท</th><th>วันที่</th><th style="text-align:center">วัน</th><th>การดำเนินการ</th></tr></thead>
+    <tbody>${lrows||emptyRow(5,'ไม่มีคำขอรออนุมัติ')}</tbody></table>`;
+
+  // dept bars
+  const mx = Math.max(...(d.depts||[]).map(([,v])=>v),1);
+  document.getElementById('dept-bars').innerHTML = (d.depts||[]).slice(0,6).map(([n,v],i)=>`
     <div class="bar-row">
-      <span class="bar-label">${name}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:0%;background:${COLORS[i%COLORS.length]}"
-        data-w="${Math.round(count/maxCount*100)}"></div></div>
-      <span class="bar-num">${count}</span>
-    </div>`).join('') || '<div class="loading">ไม่มีข้อมูล</div>';
+      <span class="bar-lbl">${n}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:0%;background:${DEPT_COLORS[i%DEPT_COLORS.length]}" data-w="${Math.round(v/mx*100)}"></div></div>
+      <span class="bar-num">${v}</span>
+    </div>`).join('');
+  requestAnimationFrame(()=>{ document.querySelectorAll('.bar-fill').forEach(el=>el.style.width=el.dataset.w+'%'); });
 
-  // animate bars after render
-  requestAnimationFrame(() => {
-    document.querySelectorAll('.bar-fill').forEach(el => {
-      el.style.width = el.dataset.w + '%';
-    });
+  // leave stats
+  const ls = d.leaveStats||{};
+  ['v','s','p','t'].forEach((k,i)=>{
+    const val = [ls.vacation,ls.sick,ls.personal,ls.total][i]??'—';
+    document.getElementById('ls-'+k).textContent = val;
   });
-
-  // Leave table
-  document.getElementById('leave-pending-badge').textContent = (d.pendingLeaves||[]).length + ' รายการ';
-  const leaveRows = (d.pendingLeaves||[]).map(lv => {
-    const typePill = lv.type === 'ลาพักร้อน' ? 'pill-info' :
-                     lv.type === 'ลาป่วย'    ? 'pill-warn' : 'pill-gray';
-    return `<tr>
-      <td style="font-weight:500">${lv.name||''}</td>
-      <td style="font-size:12px;color:var(--muted)">${lv.dept||''}</td>
-      <td><span class="pill ${typePill}">${lv.type||''}</span></td>
-      <td style="font-size:12px">${lv.startDate||''}</td>
-      <td style="font-weight:500;text-align:center">${lv.days||''}</td>
-      <td style="font-size:12px;color:var(--muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${lv.reason||''}</td>
-      <td>
-        <div style="display:flex;gap:4px">
-          <button class="action-btn approve" onclick="approveLeave('${lv.empId}')">✓ อนุมัติ</button>
-          <button class="action-btn reject"  onclick="rejectLeave('${lv.empId}')">✗</button>
-        </div>
-      </td>
-    </tr>`;
-  }).join('');
-  document.getElementById('leave-table-wrap').innerHTML = `
-    <table>
-      <thead><tr><th>ชื่อ</th><th>แผนก</th><th>ประเภท</th><th>วันที่</th><th style="text-align:center">วัน</th><th>เหตุผล</th><th>ดำเนินการ</th></tr></thead>
-      <tbody>${leaveRows || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">ไม่มีคำขอรออนุมัติ</td></tr>'}</tbody>
-    </table>`;
-
-  // Leave stats
-  const ls = d.leaveStats || {};
-  document.getElementById('ls-vacation').textContent = ls.vacation ?? '—';
-  document.getElementById('ls-sick').textContent     = ls.sick     ?? '—';
-  document.getElementById('ls-personal').textContent = ls.personal ?? '—';
-  document.getElementById('ls-total').textContent    = ls.total    ?? '—';
 }
 
-function animateNumber(id, target) {
-  const el = document.getElementById(id);
-  if (!el || isNaN(target)) { el && (el.textContent = target ?? '—'); return; }
-  let start = 0; const dur = 600; const t0 = performance.now();
-  const step = now => {
-    const p = Math.min((now - t0) / dur, 1);
-    el.textContent = Math.round(start + (target - start) * p);
-    if (p < 1) requestAnimationFrame(step);
-  };
+// ── RENDER: EMPLOYEES ───────────────────────────────────────
+function renderEmployeeTable() {
+  const q    = (document.getElementById('emp-search').value||'').toLowerCase();
+  const dept = document.getElementById('emp-filter-dept').value;
+  const rows = state.employees.filter(r=>{
+    const name = ((r['ชื่อ']||'')+(r['นามสกุล']||'')+r.name||'').toLowerCase();
+    const d    = r['แผนก']||r.dept||'';
+    return (!q||name.includes(q)||d.toLowerCase().includes(q)) && (!dept||d===dept);
+  });
+  const html = rows.map((r,i)=>{
+    const name = r['ชื่อ']&&r['นามสกุล'] ? `${r['ชื่อ']} ${r['นามสกุล']}` : r.name||'';
+    const dept = r['แผนก']||r.dept||'';
+    const pos  = r['ตำแหน่ง']||r.position||'';
+    const sta  = r['สถานะ']||r.status||'';
+    const id   = r['รหัสพนักงาน']||r.id||'';
+    const sd   = r['วันเริ่มงาน'] ? fmtDate(r['วันเริ่มงาน']) : r.startDate||'';
+    const sal  = r['เงินเดือน']||r.salary||'';
+    const {bg,fg} = AV_COLORS[i%AV_COLORS.length];
+    const ini  = name.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+    return `<tr>
+      <td><div class="emp-cell"><div class="av" style="background:${bg};color:${fg}">${ini}</div>
+        <div><div style="font-weight:500">${name}</div><div style="font-size:11px;color:var(--muted)">${id}</div></div></div></td>
+      <td style="font-size:12px;color:var(--muted)">${pos}</td>
+      <td><span class="pill p-info" style="font-size:10px">${dept}</span></td>
+      <td style="font-size:12px">${sd}</td>
+      <td style="font-size:12px">${sal?'฿'+Number(sal).toLocaleString():''}</td>
+      <td><span class="pill ${statusPill(sta)}">${sta}</span></td>
+      <td><button class="btn btn-sm" onclick="openEditEmp(${r._row||i+2})">แก้ไข</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('emp-table-wrap').innerHTML =
+    `<table><thead><tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>แผนก</th><th>วันเริ่มงาน</th><th>เงินเดือน</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>${html||emptyRow(7)}</tbody></table>`;
+}
+function filterEmployees() { renderEmployeeTable(); }
+function populateDeptFilter() {
+  const depts = [...new Set(state.employees.map(r=>r['แผนก']||r.dept||'').filter(Boolean))];
+  const sel   = document.getElementById('emp-filter-dept');
+  sel.innerHTML = '<option value="">ทุกแผนก</option>' + depts.map(d=>`<option>${d}</option>`).join('');
+}
+
+// ── RENDER: LEAVES ──────────────────────────────────────────
+function renderLeaveTable() {
+  const filter = document.getElementById('leave-filter').value;
+  const rows = state.leaves.filter(r=>!filter||(r['สถานะ']||r.status||'')=== filter);
+  const html = rows.map(r=>{
+    const name  = r['ชื่อ-นามสกุล']||r.name||'';
+    const dept  = r['แผนก']||r.dept||'';
+    const type  = r['ประเภทการลา']||r.type||'';
+    const start = r['วันที่เริ่มลา'] ? fmtDate(r['วันที่เริ่มลา']) : r.startDate||'';
+    const days  = r['จำนวนวัน']||r.days||'';
+    const sta   = r['สถานะ']||r.status||'รออนุมัติ';
+    const rea   = r['เหตุผล']||r.reason||'';
+    const row   = r._row||0;
+    return `<tr>
+      <td style="font-weight:500">${name}</td>
+      <td style="font-size:12px;color:var(--muted)">${dept}</td>
+      <td><span class="pill ${leavePill(type)}">${type}</span></td>
+      <td style="font-size:12px">${start}</td>
+      <td style="text-align:center;font-weight:500">${days}</td>
+      <td style="font-size:12px;color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${rea}</td>
+      <td><span class="pill ${sta==='อนุมัติ'?'p-ok':sta==='ไม่อนุมัติ'?'p-danger':'p-warn'}">${sta}</span></td>
+      <td>${sta==='รออนุมัติ'?`<div style="display:flex;gap:4px">
+        <button class="btn btn-success btn-sm" onclick="updateLeaveStatus(${row},'อนุมัติ')">✓ อนุมัติ</button>
+        <button class="btn btn-danger btn-sm"  onclick="updateLeaveStatus(${row},'ไม่อนุมัติ')">✗</button>
+      </div>`:'—'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('leave-table-wrap').innerHTML =
+    `<table><thead><tr><th>ชื่อ</th><th>แผนก</th><th>ประเภท</th><th>วันที่</th><th style="text-align:center">วัน</th><th>เหตุผล</th><th>สถานะ</th><th>ดำเนินการ</th></tr></thead>
+    <tbody>${html||emptyRow(8)}</tbody></table>`;
+}
+
+// ── CRUD: EMPLOYEE ───────────────────────────────────────────
+function openAddEmp() {
+  ['e-id','e-nick','e-fname','e-lname','e-pos','e-salary','e-email','e-phone','e-note'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('e-dept').value   = 'IT';
+  document.getElementById('e-status').value = 'ปกติ';
+  document.getElementById('e-vac').value    = '10';
+  document.getElementById('e-start').value  = new Date().toISOString().split('T')[0];
+  document.getElementById('e-row').value    = '';
+  document.getElementById('modal-emp-title').textContent = 'เพิ่มพนักงานใหม่';
+  openModal('modal-emp');
+}
+function openEditEmp(row) {
+  const r = state.employees.find(e=>e._row===row);
+  if (!r) return;
+  document.getElementById('e-id').value     = r['รหัสพนักงาน']||r.id||'';
+  document.getElementById('e-fname').value  = r['ชื่อ']||(r.name||'').split(' ')[0]||'';
+  document.getElementById('e-lname').value  = r['นามสกุล']||(r.name||'').split(' ')[1]||'';
+  document.getElementById('e-nick').value   = r['ชื่อเล่น']||'';
+  document.getElementById('e-dept').value   = r['แผนก']||r.dept||'IT';
+  document.getElementById('e-pos').value    = r['ตำแหน่ง']||r.position||'';
+  document.getElementById('e-salary').value = r['เงินเดือน']||r.salary||'';
+  document.getElementById('e-email').value  = r['อีเมล']||r.email||'';
+  document.getElementById('e-phone').value  = r['เบอร์โทร']||'';
+  document.getElementById('e-status').value = r['สถานะ']||r.status||'ปกติ';
+  document.getElementById('e-vac').value    = r['วันลาพักร้อนคงเหลือ']||'10';
+  document.getElementById('e-note').value   = r['หมายเหตุ']||'';
+  document.getElementById('e-row').value    = row;
+  document.getElementById('modal-emp-title').textContent = 'แก้ไขข้อมูลพนักงาน';
+  openModal('modal-emp');
+}
+async function saveEmployee() {
+  const row  = document.getElementById('e-row').value;
+  const data = [
+    document.getElementById('e-id').value,
+    document.getElementById('e-fname').value,
+    document.getElementById('e-lname').value,
+    document.getElementById('e-nick').value,
+    document.getElementById('e-dept').value,
+    document.getElementById('e-pos').value,
+    document.getElementById('e-start').value,
+    document.getElementById('e-salary').value,
+    document.getElementById('e-email').value,
+    document.getElementById('e-phone').value,
+    '','',
+    document.getElementById('e-status').value,
+    document.getElementById('e-vac').value,
+    '30',
+    document.getElementById('e-note').value,
+  ];
+  if (!data[0]||!data[1]||!data[2]) { toast('กรุณากรอกข้อมูลที่จำเป็น','err'); return; }
+  try {
+    const res = await apiPost({ action: row?'update':'add', sheet: SHEET.EMP, row: Number(row), data });
+    if (res.ok) { toast(row?'อัปเดตสำเร็จ':'เพิ่มพนักงานสำเร็จ'); closeModal('modal-emp'); loadEmployees(); }
+    else toast(res.error||'เกิดข้อผิดพลาด','err');
+  } catch(e) { toast('ไม่สามารถเชื่อมต่อ Sheets ได้','err'); }
+}
+
+// ── CRUD: LEAVE ──────────────────────────────────────────────
+function openAddLeave() {
+  ['l-empid','l-name','l-dept','l-reason'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('l-type').value   = 'ลาพักร้อน';
+  document.getElementById('l-status').value = 'รออนุมัติ';
+  document.getElementById('l-days').value   = '1';
+  document.getElementById('l-start').value  = new Date().toISOString().split('T')[0];
+  document.getElementById('l-end').value    = new Date().toISOString().split('T')[0];
+  openModal('modal-leave');
+}
+async function saveLeave() {
+  const data = [
+    new Date().toISOString(),
+    document.getElementById('l-empid').value,
+    document.getElementById('l-name').value,
+    document.getElementById('l-dept').value,
+    document.getElementById('l-type').value,
+    document.getElementById('l-start').value,
+    document.getElementById('l-end').value,
+    document.getElementById('l-days').value,
+    document.getElementById('l-reason').value,
+    'ไม่เกี่ยวข้อง',
+    document.getElementById('l-status').value,
+    '','',''
+  ];
+  if (!data[1]||!data[2]) { toast('กรุณากรอกข้อมูลที่จำเป็น','err'); return; }
+  try {
+    const res = await apiPost({ action:'add', sheet: SHEET.LEAVE, data });
+    if (res.ok) { toast('เพิ่มคำขอลาสำเร็จ'); closeModal('modal-leave'); loadLeaves(); loadDashboard(); }
+    else toast(res.error||'เกิดข้อผิดพลาด','err');
+  } catch(e) { toast('ไม่สามารถเชื่อมต่อ Sheets ได้','err'); }
+}
+async function updateLeaveStatus(row, status) {
+  if (!row) { toast('ไม่พบ row ใน Sheets','err'); return; }
+  try {
+    const res = await apiPost({ action:'updateCell', sheet: SHEET.LEAVE, row, col:11, value:status });
+    if (res.ok) { toast(status==='อนุมัติ'?'✓ อนุมัติแล้ว':'✗ ปฏิเสธแล้ว', status==='อนุมัติ'?'ok':''); loadLeaves(); loadDashboard(); }
+    else toast(res.error||'เกิดข้อผิดพลาด','err');
+  } catch(e) { toast('ไม่สามารถเชื่อมต่อ Sheets ได้','err'); }
+}
+async function approveLeaveDash(row) { await updateLeaveStatus(row,'อนุมัติ'); }
+async function rejectLeaveDash(row)  { await updateLeaveStatus(row,'ไม่อนุมัติ'); }
+
+// ── NAV ──────────────────────────────────────────────────────
+function switchTab(id, el) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if (el) el.classList.add('active');
+  else { const tabs = {employees:1,leaves:2}; const i=tabs[id]; if(i!=null) document.querySelectorAll('.nav-tab')[i].classList.add('active'); }
+  if (id==='employees' && state.employees.length===0) loadEmployees();
+  if (id==='leaves'    && state.leaves.length===0)    loadLeaves();
+}
+
+// ── MODAL ────────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click', e=>{ if(e.target===el) el.classList.remove('open'); });
+});
+
+// ── UTILS ─────────────────────────────────────────────────────
+function anim(id, target) {
+  const el=document.getElementById(id); if(!el||isNaN(target)){if(el)el.textContent=target??'—';return;}
+  let s=0; const dur=500; const t0=performance.now();
+  const step=now=>{ const p=Math.min((now-t0)/dur,1); el.textContent=Math.round(s+(target-s)*p); if(p<1)requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-
-function approveLeave(empId) {
-  if (!confirm(`อนุมัติการลาของ ${empId}?`)) return;
-  alert('✅ อนุมัติแล้ว\n\n(เชื่อม Google Sheets จริงเพื่อบันทึกสถานะ)');
+function toast(msg, type='ok') {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast '+(type||'ok');
+  void el.offsetWidth; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2800);
 }
-function rejectLeave(empId) {
-  if (!confirm(`ปฏิเสธการลาของ ${empId}?`)) return;
-  alert('❌ ปฏิเสธแล้ว\n\n(เชื่อม Google Sheets จริงเพื่อบันทึกสถานะ)');
+function showErr(el,msg) { el.textContent=msg; el.style.display='block'; setTimeout(()=>el.style.display='none',4000); }
+function statusPill(s) { return s==='ปกติ'?'p-ok':s==='ลาพัก'?'p-warn':s==='ทดลองงาน'?'p-info':s==='ลาออก'?'p-danger':'p-gray'; }
+function leavePill(t)  { return t==='ลาพักร้อน'?'p-info':t==='ลาป่วย'?'p-warn':t==='ลาคลอด'?'p-purple':'p-gray'; }
+function emptyRow(cols, msg='ไม่มีข้อมูล') { return `<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:28px">${msg}</td></tr>`; }
+function fmtDate(v) {
+  if (!v) return '';
+  try { return new Date(v).toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'2-digit'}); }
+  catch(e) { return String(v); }
 }
 
-// ── ข้อมูลตัวอย่าง (แสดงก่อนเชื่อม Sheets) ──────────────
-function getMockData() {
+function getMock() {
   return {
-    totalEmp: 128, activeEmp: 119, pendingLeave: 5, newThisMonth: 3,
-    depts: [['IT',38],['การตลาด',25],['การเงิน',21],['ปฏิบัติการ',17],['HR',12],['อื่นๆ',15]],
-    recentEmp: [
-      {id:'EMP-126',name:'มยุรา ยศสุพรรณ',dept:'การเงิน',position:'นักบัญชีอาวุโส',status:'ทดลองงาน',startDate:'02/05/67'},
-      {id:'EMP-055',name:'กวิน วงษ์ศรี',dept:'IT',position:'นักพัฒนาซอฟต์แวร์',status:'ปกติ',startDate:'15/07/65'},
-      {id:'EMP-042',name:'สุทธิดา ตันติวัฒน์',dept:'การเงิน',position:'นักวิเคราะห์',status:'ปกติ',startDate:'01/03/65'},
-      {id:'EMP-031',name:'นครินทร์ กาญจนะ',dept:'กฎหมาย',position:'ที่ปรึกษากฎหมาย',status:'ปกติ',startDate:'20/11/64'},
-      {id:'EMP-018',name:'พรพรรณ รัตนโกษา',dept:'การตลาด',position:'ผู้จัดการฝ่าย',status:'ลาพัก',startDate:'03/01/63'},
+    totalEmp:128,activeEmp:119,pendingLeave:5,newThisMonth:3,
+    depts:[['IT',38],['การตลาด',25],['การเงิน',21],['ปฏิบัติการ',17],['HR',12],['อื่นๆ',15]],
+    recentEmp:[
+      {id:'EMP-126',name:'มยุรา ยศสุพรรณ',dept:'การเงิน',position:'นักบัญชี',status:'ทดลองงาน'},
+      {id:'EMP-055',name:'กวิน วงษ์ศรี',dept:'IT',position:'นักพัฒนา',status:'ปกติ'},
+      {id:'EMP-042',name:'สุทธิดา ตันติ',dept:'การเงิน',position:'นักวิเคราะห์',status:'ปกติ'},
+      {id:'EMP-031',name:'นครินทร์ กาญจน์',dept:'กฎหมาย',position:'ที่ปรึกษา',status:'ปกติ'},
     ],
-    pendingLeaves: [
-      {empId:'EMP-055',name:'กวิน วงษ์ศรี',dept:'IT',type:'ลาพักร้อน',startDate:'01/06/67',days:3,reason:'ท่องเที่ยวประจำปี'},
-      {empId:'EMP-079',name:'อนุรักษ์ สมบูรณ์',dept:'ปฏิบัติการ',type:'ลาป่วย',startDate:'30/05/67',days:1,reason:'ไม่สบาย มีใบรับรองแพทย์'},
-      {empId:'EMP-091',name:'ปวีณา วรรณกิจ',dept:'HR',type:'ลากิจ',startDate:'05/06/67',days:2,reason:'ธุระส่วนตัว'},
-      {empId:'EMP-103',name:'ธนากร ศิริพงษ์',dept:'การเงิน',type:'ลาพักร้อน',startDate:'10/06/67',days:5,reason:'พักผ่อนกับครอบครัว'},
-      {empId:'EMP-114',name:'สิริพร นิลวรรณ',dept:'IT',type:'ลาป่วย',startDate:'31/05/67',days:1,reason:'ปวดหัว'},
+    pendingLeaves:[
+      {_row:2,name:'กวิน วงษ์ศรี',dept:'IT',type:'ลาพักร้อน',startDate:'01/06/67',days:3,reason:'ท่องเที่ยว'},
+      {_row:3,name:'อนุรักษ์ สมบูรณ์',dept:'ปฏิบัติการ',type:'ลาป่วย',startDate:'30/05/67',days:1,reason:'ไม่สบาย'},
+      {_row:4,name:'ปวีณา วรรณกิจ',dept:'HR',type:'ลากิจ',startDate:'05/06/67',days:2,reason:'ธุระส่วนตัว'},
     ],
-    leaveStats: { vacation: 8, sick: 5, personal: 3, total: 18 },
+    leaveStats:{vacation:8,sick:5,personal:3,total:18}
   };
 }
-
-loadDashboard();
-// รีเฟรชทุก 5 นาที
-setInterval(loadDashboard, 5 * 60 * 1000);
 </script>
 </body>
 </html>
